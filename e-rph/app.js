@@ -89,7 +89,7 @@ var CONFIG = {
      kecil berturutan, bukan satu permintaan 300 MB. Nombor ini naik bersama
      app.js (had), Code.gs (had server + satu senarai folder bagi setiap
      permintaan) dan halaman yang menggunakannya. */
-  VERSI: 'v2.58'
+  VERSI: 'v2.60'
 };
 
 /* Nilai opsyen "Lain-lain…" dalam #subject. Huruf besar dan bergaris bawah
@@ -196,10 +196,6 @@ var el = {
   btnAdmin: $('btn-admin'),
   /* v46: btnLapor + panel aduan (laporPanel/laporVersi/laporMesej/laporHantar/
      laporTutup/laporMsg) DIBUANG bersama ciri itu sendiri. */
-  scrDone: $('scr-done'),
-  doneDetail: $('done-detail'),
-  doneLink: $('done-link'),
-  btnAgain: $('btn-again'),
   footVersi: $('foot-versi')
 };
 
@@ -248,7 +244,7 @@ var state = {
 function show(name) {
   var map = {
     load: el.scrLoad, error: el.scrError, pick: el.scrPick,
-    send: el.scrSend, done: el.scrDone
+    send: el.scrSend
   };
   Object.keys(map).forEach(function (k) {
     map[k].classList.toggle('hidden', k !== name);
@@ -1338,64 +1334,8 @@ function selesaiHantar(berjaya, gagal) {
     return;
   }
 
-  /* Semua berjaya. */
-  var urlSimpan = berjaya.length ? (berjaya[0].res.url || '') : '';
-  var bilRekod = kumpulanMengikutSubjek(berjaya.map(function (b) { return b.baris; })).length;
-  var bilDitambah = berjaya.filter(function (b) {
-    return b.res.mode === 'appended';
-  }).length;
-  var bilNamaSama = berjaya.filter(function (b) { return b.res.namaSama === true; }).length;
-  var bilPindah = berjaya.reduce(function (n, b) {
-    return n + Number(b.res.dipindah || 0);
-  }, 0);
-  var bilMingguLain = berjaya.reduce(function (n, b) {
-    return n + Number(b.res.urlElsewhere || 0);
-  }, 0);
-
-  state.record = {
-    week: state.targetWeek,
-    url: urlSimpan,
-    subject: String(berjaya[0].baris.subjek).trim()
-  };
-
-  var detail = weekLabel(state.targetWeek) + ' · ' + berjaya.length + ' fail · ' +
-               bilRekod + ' folder rekod';
-  /* v41: guru mesti NAMPAK kerjanya bertambah, bukan ditimpa - jadi apabila
-     minggu itu kini menyimpan lebih banyak rekod daripada yang baru dihantar,
-     jumlahnya disebut. (Teks ini yang diuji sejak v41.) */
-  var rekodMingguKini = berjaya.reduce(function (n, b) {
-    return Math.max(n, Number(b.res.rekodMinggu || 0));
-  }, 0);
-  if (rekodMingguKini > bilRekod) {
-    detail += ' · minggu ini kini ada ' + rekodMingguKini + ' rekod';
-  }
-  /* Satu mata pelajaran sahaja: sebut namanya. Guru yang menghantar RPH Sejarah
-     mesti membaca "Sejarah" pada skrin itu - dengan beberapa mata pelajaran,
-     senarai nama akan menolak baris lain keluar dari skrin telefon. */
-  if (kumpulanMengikutSubjek(berjaya.map(function (b) { return b.baris; })).length === 1) {
-    detail += ' · ' + String(berjaya[0].baris.subjek).trim();
-  }
-  if (bilDitambah) {
-    detail += ' · ' + bilDitambah + ' fail ditambah ke dalam folder rekod yang sudah ada';
-  }
-  if (bilPindah) {
-    detail += ' · fail RPH yang lama dipindahkan ke dalam folder itu juga';
-  }
-  if (bilNamaSama) {
-    detail += ' · Perhatian: ' + bilNamaSama + ' fail mempunyai nama yang sama ' +
-              'dengan fail yang sudah ada dalam folder itu. Kalau ini tersalah ' +
-              'tekan, padam rekod itu di halaman Laporan.';
-  }
-  if (bilMingguLain) {
-    detail += ' · Perhatian: pautan yang sama juga ada pada ' + bilMingguLain +
-              ' rekod minggu lain. Sila semak jika tersalah.';
-  }
-
-  el.doneDetail.textContent = detail;
-  el.doneLink.href = urlSimpan || '#';
-
+  setMsg('');
   resetFile();
-  show('done');
 }
 
 /* ============================================================
@@ -1519,15 +1459,6 @@ function bersihTekan() {
 el.weeks.addEventListener('pointerdown', tandaTekan);
 ['pointerup', 'pointercancel', 'pointerout'].forEach(function (jenis) {
   el.weeks.addEventListener(jenis, bersihTekan);
-});
-
-el.btnAgain.addEventListener('click', function () {
-  resetSubject();
-  resetFile();
-  setMsg('');
-  state.targetWeek = state.currentWeek;
-  show('send');
-  refreshMe();
 });
 
 /* ============================================================

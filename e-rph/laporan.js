@@ -81,23 +81,101 @@ var LAP_FOLDER_SVG =
 
 function switchPage(which) {
   var keHantar = (which === 'hantar');
+  var keLaporan = (which === 'laporan');
+  var keRumusan = (which === 'rumusan');
 
   lapEl('tab-hantar').classList.toggle('on', keHantar);
-  lapEl('tab-laporan').classList.toggle('on', !keHantar);
+  lapEl('tab-laporan').classList.toggle('on', keLaporan);
+  lapEl('tab-rumusan').classList.toggle('on', keRumusan);
   lapEl('page-hantar').classList.toggle('hidden', !keHantar);
-  lapEl('page-laporan').classList.toggle('hidden', keHantar);
+  lapEl('page-laporan').classList.toggle('hidden', !keLaporan);
+  lapEl('page-rumusan').classList.toggle('hidden', !keRumusan);
 
   var tajuk = lapEl('hero-title');
   if (tajuk) {
     tajuk.textContent = keHantar
       ? 'Penghantaran Rancangan Pengajaran Harian'
-      : 'Laporan Pemantauan Rancangan Pengajaran Harian';
+      : keRumusan ? 'Cabaran e-RPH' : 'Laporan Pemantauan Rancangan Pengajaran Harian';
   }
 
   window.scrollTo(0, 0);
 
   /* Muat malas: hanya ambil data apabila halaman ini dibuka kali pertama. */
-  if (!keHantar && !LAP.loaded && !LAP.loading) lapLoad();
+  if (keLaporan && !LAP.loaded && !LAP.loading) lapLoad();
+  if (keRumusan) rumusanLoad();
+}
+
+var rumusanData;
+var rumusanLoading = false;
+var rumusanExpanded = false;
+
+function rumusanLoad() {
+  if (rumusanData || rumusanLoading) return;
+  rumusanLoading = true;
+  lapEl('rumusan-status').textContent = 'Memuatkan rumusan…';
+  google.script.run.withSuccessHandler(function (data) {
+    rumusanLoading = false;
+    rumusanData = data;
+    var expected = data.teachers.length * data.totalWeeks;
+    var submitted = data.teachers.reduce(function (sum, guru) { return sum + guru.jumlah; }, 0);
+    var pct = expected ? Math.round(100 * submitted / expected) : 0;
+    lapEl('rumusan-total').textContent = pct + '%';
+    lapEl('rumusan-progress').value = pct;
+    rumusanRender();
+  }).withFailureHandler(function () {
+    rumusanLoading = false;
+    lapEl('rumusan-status').textContent = 'Rumusan tidak dapat dimuatkan. Buka tab ini semula untuk mencuba lagi.';
+  }).apiRumusan();
+}
+
+function rumusanRender() {
+  if (!rumusanData) return;
+  var query = lapEl('rumusan-search').value.trim().toLowerCase();
+  var order = lapEl('rumusan-sort').value;
+  var rows = rumusanData.teachers.filter(function (guru) {
+    return guru.nama.toLowerCase().includes(query);
+  }).sort(function (a, b) {
+    var countOrder = order === 'highest' ? b.jumlah - a.jumlah : order === 'lowest' ? a.jumlah - b.jumlah : 0;
+    return countOrder || (order === 'alpha' ? 0 : a.kedudukan - b.kedudukan) ||
+      a.nama.localeCompare(b.nama, 'ms');
+  });
+  var body = lapEl('rumusan-rows');
+  body.textContent = '';
+  (rumusanExpanded ? rows : rows.slice(0, 15)).forEach(function (guru) {
+    var row = body.insertRow();
+    var weeks = rumusanData.totalWeeks;
+    var pct = Math.round(100 * guru.jumlah / weeks);
+    var name = document.createElement('span');
+    name.className = 'rumusan-name';
+    name.textContent = guru.kedudukan ? guru.kedudukan + '. ' + guru.nama : guru.nama;
+    row.insertCell().appendChild(name);
+    row.insertCell().textContent = guru.jumlah + ' / ' + weeks;
+    var progressCell = row.insertCell();
+    var progress = document.createElement('progress');
+    progress.max = 100;
+    progress.value = pct;
+    progress.setAttribute('aria-label', 'Peratusan penghantaran');
+    var label = document.createElement('span');
+    label.textContent = pct + '%';
+    progressCell.append(progress, label);
+    var lastCell = row.insertCell();
+    var timestamp = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/.exec(guru.terakhir || '');
+    if (timestamp) {
+      var date = document.createElement('span');
+      var time = document.createElement('span');
+      date.textContent = timestamp[1];
+      time.className = 'rumusan-time';
+      time.textContent = timestamp[2];
+      lastCell.append(date, ' ', time);
+    } else {
+      lastCell.textContent = guru.terakhir || '—';
+    }
+  });
+  lapEl('rumusan-status').textContent = rows.length ? '' : 'Tiada guru ditemui.';
+  var more = lapEl('rumusan-more');
+  more.classList.toggle('hidden', rows.length <= 15);
+  more.textContent = rumusanExpanded ? 'Show less' : 'Show all';
+  more.setAttribute('aria-expanded', String(rumusanExpanded));
 }
 
 function lapShow(which) {
@@ -643,6 +721,13 @@ function lapDoDelete(minggu, subjek) {
 
 lapEl('tab-hantar').addEventListener('click', function () { switchPage('hantar'); });
 lapEl('tab-laporan').addEventListener('click', function () { switchPage('laporan'); });
+lapEl('tab-rumusan').addEventListener('click', function () { switchPage('rumusan'); });
+lapEl('rumusan-search').addEventListener('input', rumusanRender);
+lapEl('rumusan-sort').addEventListener('change', rumusanRender);
+lapEl('rumusan-more').addEventListener('click', function () {
+  rumusanExpanded = !rumusanExpanded;
+  rumusanRender();
+});
 lapEl('lap-retry').addEventListener('click', function () { lapLoad(); });
 
 lapEl('lap-tahun').addEventListener('change', function () {

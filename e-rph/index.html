@@ -9,7 +9,7 @@
      halaman Apps Script (/exec), yang tidak boleh memakai laluan relatif kerana
      ia dihidangkan dari script.google.com. -->
 <link rel="icon" type="image/png" href="https://ingsiong-dev.github.io/erph-dashboard/e-rph/logo.png">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=rumusan-fit5">
 
 <style>
   #gate { display:flex; position:fixed; inset:0; align-items:center; justify-content:center;
@@ -96,6 +96,7 @@
   <nav class="pagetabs" id="pagetabs" aria-label="Pilih halaman">
     <button type="button" id="tab-hantar" class="on">Penghantaran e-RPH</button>
     <button type="button" id="tab-laporan">Laporan e-RPH</button>
+    <button type="button" id="tab-rumusan">Rumusan</button>
   </nav>
 
   <div id="page-hantar">
@@ -288,17 +289,6 @@
 
   </section>
 
-  <!-- ============ 3. SIAP ============ -->
-  <section id="scr-done" class="hidden">
-    <div class="card center">
-      <div class="tick">✓</div>
-      <h2 class="big">Berjaya dihantar!</h2>
-      <p class="muted" id="done-detail"></p>
-      <a class="btn ghost block" id="done-link" target="_blank" rel="noopener">Buka RPH saya</a>
-      <button class="btn big" id="btn-again" type="button">Selesai</button>
-    </div>
-  </section>
-
   </div><!-- /#page-hantar -->
 
   <!-- ============ HALAMAN 2: LAPORAN e-RPH ============ -->
@@ -423,6 +413,27 @@
 
     </section>
   </div><!-- /#page-laporan -->
+  <section id="page-rumusan" class="hidden">
+    <div class="rumusan-school">
+      <strong id="rumusan-progress-title">Keseluruhan</strong>
+      <span id="rumusan-total"></span>
+      <progress id="rumusan-progress" max="100" value="0" aria-labelledby="rumusan-progress-title"></progress>
+    </div>
+    <div class="rumusan-tools">
+      <input id="rumusan-search" type="search" placeholder="Cari ..." aria-label="Cari nama guru">
+      <select id="rumusan-sort" aria-label="Susunan guru">
+        <option value="highest">Highest</option>
+        <option value="lowest">Lowest</option>
+        <option value="alpha">A–Z</option>
+      </select>
+    </div>
+    <p id="rumusan-status" role="status"></p>
+      <table class="lap-table rumusan-table">
+        <thead><tr><th>Nama Guru</th><th>Hantar</th><th>Peratus</th><th>Terakhir</th></tr></thead>
+        <tbody id="rumusan-rows"></tbody>
+      </table>
+    <button type="button" id="rumusan-more" class="btn hidden">Show all</button>
+  </section>
 
 </main>
 
@@ -469,11 +480,11 @@ var __erph = {
   loaded: false,
   clientId: "314693319074-n5unk6cg17srqoe2fiu1nd67njaj5pp2.apps.googleusercontent.com",
   backend: "https://script.google.com/macros/s/AKfycbw9caZAp2b-xNSsCP2j5jrDg3g3svCsSdIFagsubOYd7DSAJQgMZ_bpBYzplGPB9kW3/exec",
-  redirectUri: "https://ingsiong-dev.github.io/erph-dashboard/e-rph/",
+  redirectUri: "https://erph.ingsiongdev.com/e-rph/",
   /* What the teacher reads: the app's own version. */
-  versi: 'v2.58',
+  versi: 'v2.60',
   /* What tells a STALE cached page apart: a content hash, shown only on hover. */
-  build: 'afbbc78',
+  build: '367b73f',
 };
 
 /* google.script.run re-implemented with fetch. The real app.js/laporan.js never
@@ -485,6 +496,7 @@ var __API = {
   apiSubmit:      { action: 'submit',      fields: ['body'], spread: true },
   apiDelete:      { action: 'delete',      fields: ['week', 'tahun', 'subjek'] },
   apiLaporanGuru: { action: 'laporanGuru', fields: ['email', 'tahun'] },
+  apiRumusan:     { action: 'rumusan', fields: [] },
   /* v42: mod pentadbir. Nama fungsi ini sengaja BERBEZA daripada
      apiSubmit/apiDelete: keupayaan istimewa mesti kelihatan pada nama, bukan
      tersembunyi dalam satu bendera. Server memeriksa email pemanggil pada
@@ -977,8 +989,12 @@ function __boot() {
 /* ORDER MATTERS. __boot() runs FIRST so a returning #id_token is validated
    against the nonce/state a PREVIOUS load stored; re-wiring the button first
    would overwrite them with new randoms and reject every real login. */
-__boot();
-__wireGoogleButton();
+if (location.origin !== new URL(__erph.redirectUri).origin) {
+  location.replace(__erph.redirectUri + location.search);
+} else {
+  __boot();
+  __wireGoogleButton();
+}
 </script>
 </body>
 </html>

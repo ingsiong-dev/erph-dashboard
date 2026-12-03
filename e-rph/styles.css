@@ -662,27 +662,6 @@ input.good { border-color: var(--green); background: var(--green-soft); }
    tidak ada lagi pada peta. */
 .dot.cuti { background: #d99b06; border: 1px solid #7a5600; }
 
-/* ---------- Siap ---------- */
-
-.tick {
-  width: 74px;
-  height: 74px;
-  margin: 6px auto 16px;
-  border-radius: 50%;
-  background: var(--green);
-  color: #fff;
-  font-size: 40px;
-  line-height: 74px;
-  font-weight: 700;
-  animation: pop .35s ease-out;
-}
-
-@keyframes pop {
-  0%   { transform: scale(.4); opacity: 0; }
-  70%  { transform: scale(1.08); }
-  100% { transform: scale(1); opacity: 1; }
-}
-
 /* ---------- Spinner ---------- */
 
 .spinner {
@@ -698,7 +677,6 @@ input.good { border-color: var(--green); background: var(--green-soft); }
 
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 2s; }
-  .tick { animation: none; }
   .bar-fill { transition: none; }
 }
 
@@ -802,6 +780,72 @@ input.good { border-color: var(--green); background: var(--green-soft); }
   color: var(--blue);
   box-shadow: 0 1px 3px rgba(16,32,48,.12);
 }
+
+.rumusan-school {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.rumusan-school span { font-size: 13px; text-align: right; }
+.rumusan-tools { display: flex; gap: 8px; margin-bottom: 10px; }
+.rumusan-tools input, .rumusan-tools select {
+  font: inherit;
+  padding: 9px 12px;
+  border: 1px solid #c9d6e5;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+}
+.rumusan-tools input { flex: 1; min-width: 0; width: 0; }
+.rumusan-tools select { flex: 0 0 auto; width: 100px; }
+#page-rumusan progress {
+  display: inline-block;
+  appearance: none;
+  height: 9px;
+  border: 0;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #e1e9f3;
+  vertical-align: middle;
+}
+#page-rumusan progress::-webkit-progress-bar { background: #e1e9f3; }
+#page-rumusan progress::-webkit-progress-value { background: linear-gradient(90deg, #145cad, #418fdf); border-radius: 99px; }
+#page-rumusan progress::-moz-progress-bar { background: linear-gradient(90deg, #145cad, #418fdf); border-radius: 99px; }
+#rumusan-progress { grid-column: 1 / -1; width: 100%; }
+.rumusan-table { table-layout: fixed; }
+.rumusan-table th:nth-child(2) { width: 12%; }
+.rumusan-table th:nth-child(3) { width: 18%; }
+.rumusan-table th:nth-child(4) { width: 26%; }
+.rumusan-name { display: block; overflow: hidden; white-space: nowrap; }
+.rumusan-time { color: var(--muted); }
+.rumusan-table td:not(:first-child) { font-variant-numeric: tabular-nums; }
+.rumusan-table td:nth-child(2), .rumusan-table td:nth-child(3) { white-space: nowrap; }
+#page-rumusan .rumusan-table :is(th, td):nth-child(2) { text-align: center; }
+#page-rumusan .rumusan-table :is(th, td):last-child { text-align: right; }
+#page-rumusan .rumusan-table td { vertical-align: middle; }
+.rumusan-table td progress { width: 32px; margin-right: 4px; }
+.rumusan-table td progress + span { display: inline-block; width: 4ch; text-align: right; font-weight: 700; }
+@media (max-width: 560px) {
+  .rumusan-tools input, .rumusan-tools select { height: 44px; padding-block: 5px; }
+  #page-rumusan .rumusan-table th,
+  #page-rumusan .rumusan-table td { padding: 7px 4px; }
+  #page-rumusan .rumusan-table th { font-size: 10px; letter-spacing: 0; }
+  #page-rumusan .rumusan-table td { font-size: 12px; }
+  #page-rumusan .rumusan-table :is(th, td):first-child { padding-right: 10px; }
+  #page-rumusan .rumusan-table :is(th, td):nth-child(3) { padding-left: 10px; }
+  .rumusan-table th:nth-child(2) { width: 47px; }
+  .rumusan-table th:nth-child(3) { width: 66px; }
+  .rumusan-table th:nth-child(4) { width: 94px; }
+  .rumusan-table td:last-child { white-space: nowrap; }
+  .rumusan-time { display: block; }
+  .rumusan-table td progress { width: 22px; }
+}
+#rumusan-status:empty { display: none; }
+#rumusan-more { margin-top: 10px; }
 
 /* ---------- Laporan e-RPH ---------- */
 
