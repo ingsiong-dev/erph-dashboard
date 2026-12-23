@@ -359,7 +359,7 @@ function lapRenderGuru(data, modAdmin) {
       if (isHoliday(r.minggu, LAP.jadual)) tdMinggu.title = weekLabel(r.minggu, LAP.jadual) + ' — cuti';
 
       var tdSubjek = document.createElement('td');
-      tdSubjek.textContent = r.subjek || '';
+      tdSubjek.textContent = r.automatik ? 'Cuti · Dikira sudah dihantar' : (r.subjek || '');
 
       var tdPautan = document.createElement('td');
       tdPautan.className = 'lap-fail-cell';
@@ -618,6 +618,7 @@ function lapDeleteCell(r, sendiri) {
   var td = document.createElement('td');
   td.className = 'lap-padam';
 
+  if (r.automatik) return td;
   if (!sendiri) {
     var kosong = document.createElement('span');
     kosong.className = 'lap-del-none';

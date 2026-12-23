@@ -89,7 +89,7 @@ var CONFIG = {
      kecil berturutan, bukan satu permintaan 300 MB. Nombor ini naik bersama
      app.js (had), Code.gs (had server + satu senarai folder bagi setiap
      permintaan) dan halaman yang menggunakannya. */
-  VERSI: 'v2.63'
+  VERSI: 'v2.64'
 };
 
 /* Nilai opsyen "Lain-lain…" dalam #subject. Huruf besar dan bergaris bawah
@@ -552,9 +552,7 @@ function renderBanner() {
   if (isHoliday(w)) {
     b.className = 'banner cuti';
     b.innerHTML = '🏖️ <strong>' + weekLabel(w) + '</strong> ialah minggu cuti.' +
-                  '<small>Minggu cuti tetap dikira dalam Jumlah Minggu ' +
-                  'Persekolahan Tahun ' + CONFIG.TAHUN + ', jadi anda boleh ' +
-                  'hantar jika perlu.</small>';
+                  '<small>Selepas minggu cuti berakhir, RPH dikira sudah dihantar secara automatik.</small>';
   } else {
     b.className = 'banner aktif';
     b.innerHTML = '📌 <strong>' + weekLabel(w) + '</strong>' +
@@ -1156,12 +1154,12 @@ function renderProgress() {
        terpaksa meneka daripada textContent. */
     chip.dataset.minggu = String(w);
 
-    if (isHoliday(w)) {
+    if (isHoliday(w) && state.weeks.indexOf(w) === -1) {
       chip.classList.add('cuti');
       chip.title = weekLabel(w) + ' — cuti';
     } else if (state.weeks.indexOf(w) !== -1) {
       chip.classList.add('done');
-      chip.title = weekLabel(w) + ' — ' + weekStatusText(w);
+      chip.title = weekLabel(w) + (isHoliday(w) ? ' — cuti' : '') + ' — ' + weekStatusText(w);
     } else if (w <= state.currentWeek) {
       chip.classList.add('miss');
       chip.title = weekLabel(w) + ' — ' + weekStatusText(w);
