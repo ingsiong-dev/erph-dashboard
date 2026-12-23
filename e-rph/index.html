@@ -580,7 +580,7 @@ Object.keys(__API).forEach(function (name) {
                do not clear it and do not raise the gate. The app's own error
                card shows the server's message. */
           } else if (msg.indexOf('[TAHUN]') === 0) {
-            __showGate('Log masuk semula untuk mengaktifkan rekod penggunaan DELIMa.');
+            __showGate('Untuk mengaktifkan semula rekod penggunaan DELIMa');
           } else if (__isDenied(msg)) {
             __accessDenied(kod, msg);
           } else if (/token|log masuk|tamat tempoh/i.test(msg)) { __sessionExpired(msg); }
