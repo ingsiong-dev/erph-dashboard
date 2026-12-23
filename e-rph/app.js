@@ -89,7 +89,7 @@ var CONFIG = {
      kecil berturutan, bukan satu permintaan 300 MB. Nombor ini naik bersama
      app.js (had), Code.gs (had server + satu senarai folder bagi setiap
      permintaan) dan halaman yang menggunakannya. */
-  VERSI: 'v2.61'
+  VERSI: 'v2.63'
 };
 
 /* Nilai opsyen "Lain-lain…" dalam #subject. Huruf besar dan bergaris bawah
@@ -111,19 +111,22 @@ function weekFromDate(date) {
   return Math.floor(diff / 7) + 1;
 }
 
-function weekRange(n) {
-  var mon = new Date(w1Date().getTime() + (n - 1) * 7 * DAY_MS);
+function weekRange(n, jadual) {
+  var start = jadual ? new Date(jadual.mula + 'T00:00:00') : w1Date();
+  var mon = new Date(start.getTime() + (n - 1) * 7 * DAY_MS);
   return { monday: mon, friday: new Date(mon.getTime() + 4 * DAY_MS) };
 }
 
 function fmtShort(d) { return d.getDate() + '/' + (d.getMonth() + 1); }
 
-function weekLabel(n) {
-  var r = weekRange(n);
+function weekLabel(n, jadual) {
+  var r = weekRange(n, jadual);
   return 'Minggu ' + n + ' (' + fmtShort(r.monday) + ' – ' + fmtShort(r.friday) + ')';
 }
 
-function isHoliday(n) { return CONFIG.HOLIDAY_WEEKS.indexOf(n) !== -1; }
+function isHoliday(n, jadual) {
+  return (jadual ? jadual.cuti : CONFIG.HOLIDAY_WEEKS).indexOf(n) !== -1;
+}
 
 /* Semua minggu persekolahan, 1..TOTAL_WEEKS (47).
    Penyebut sengaja TIDAK menolak minggu cuti dan TIDAK dipotong pada minggu
@@ -307,8 +310,30 @@ var SLOW_SERVER_MSG = 'Pelayan mengambil masa terlalu lama (lebih 45 saat). ' +
    8. MULAKAN
    ============================================================ */
 
-function boot() {
+var takwimSekolah = {};
+function gunaSesi(sesi) {
+  takwimSekolah = sesi.takwim;
+  var jadual = takwimSekolah[sesi.tahun];
+  CONFIG.TAHUN = sesi.tahun;
+  CONFIG.W1_MONDAY = jadual.mula;
+  CONFIG.TOTAL_WEEKS = jadual.jumlah;
+  CONFIG.HOLIDAY_WEEKS = jadual.cuti;
+  state.currentWeek = Math.max(0, weekFromDate(new Date(sesi.tarikh + 'T00:00:00')));
+  state.targetWeek = state.currentWeek;
   el.tahun.textContent = CONFIG.TAHUN;
+  if (typeof LAP !== 'undefined' && LAP.loaded) lapLoad(CONFIG.TAHUN);
+  var newYear = Date.UTC(sesi.tahun + 1, 0, 1) - 8 * 3600000;
+  function checkYear() {
+    var remaining = newYear - Date.now();
+    if (remaining > 0) setTimeout(checkYear, Math.min(remaining, 86400000));
+    else if (state.sending || state.failSenarai.length) setTimeout(checkYear, 30000);
+    else location.reload();
+  }
+  if (newYear > Date.now()) checkYear();
+}
+
+function boot() {
+  el.tahun.textContent = '…';
 
   /* Versi pada footer datang daripada CONFIG.VERSI sahaja. Halaman ini
      disajikan oleh Apps Script dan guru tidak boleh "clear cache", jadi nombor
@@ -327,6 +352,8 @@ function boot() {
          "ketik nama anda": itu membenarkan sesiapa menghantar bagi pihak orang
          lain. Akaun yang bukan dalam senarai guru sudah ditolak oleh server
          sebelum halaman ini dihantar. */
+      if (data.sesi) gunaSesi(data.sesi);
+      else el.tahun.textContent = CONFIG.TAHUN;
       state.teachers = [data.nama];
       state.email = data.email || '';
       state.subjects = data.subjects || [];
@@ -512,7 +539,7 @@ function renderBanner() {
 
   if (w < 1) {
     b.className = 'banner tamat';
-    b.innerHTML = 'Sesi belum bermula.<small>Minggu 1 bermula 12/1/' + CONFIG.TAHUN + '.</small>';
+    b.innerHTML = 'Sesi belum bermula.<small>Minggu 1 bermula ' + fmtShort(w1Date()) + '/' + CONFIG.TAHUN + '.</small>';
     return;
   }
 
@@ -532,6 +559,12 @@ function renderBanner() {
     b.className = 'banner aktif';
     b.innerHTML = '📌 <strong>' + weekLabel(w) + '</strong>' +
                   '<small>Sila hantar RPH sebelum hujung minggu.</small>';
+  }
+  var jadual = takwimSekolah[CONFIG.TAHUN];
+  if (jadual && jadual.peristiwa && jadual.peristiwa[w]) {
+    var nota = document.createElement('small');
+    nota.textContent = 'Cuti Peristiwa: ' + jadual.peristiwa[w];
+    b.appendChild(nota);
   }
 }
 
@@ -645,7 +678,7 @@ function renderSubjects() {
    <option> dahulu. */
 function selectableWeeks() {
   var out = [];
-  for (var w = state.currentWeek; w >= 1; w--) out.push(w);
+  for (var w = Math.min(state.currentWeek, CONFIG.TOTAL_WEEKS); w >= 1; w--) out.push(w);
   return out;
 }
 

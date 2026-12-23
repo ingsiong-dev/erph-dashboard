@@ -200,7 +200,8 @@ function lapLoad(tahun) {
   if (LAP.loading) return;
 
   LAP.tahun = String(tahun || LAP.tahun || CONFIG.TAHUN);
-  LAP.totalWeeks = CONFIG.TOTAL_WEEKS;
+  LAP.jadual = takwimSekolah[LAP.tahun];
+  LAP.totalWeeks = LAP.jadual ? LAP.jadual.jumlah : CONFIG.TOTAL_WEEKS;
   LAP.loaded = true;
   LAP.loading = false;
 
@@ -212,10 +213,13 @@ function lapLoad(tahun) {
 function lapRenderControls() {
   var setahun = lapEl('lap-tahun');
   setahun.innerHTML = '';
-  var opt = document.createElement('option');
-  opt.value = LAP.tahun;
-  opt.textContent = LAP.tahun;
-  setahun.appendChild(opt);
+  for (var year = CONFIG.TAHUN; year >= 2026; year--) {
+    var opt = document.createElement('option');
+    opt.value = String(year);
+    opt.textContent = String(year);
+    setahun.appendChild(opt);
+  }
+  setahun.value = LAP.tahun;
 
   lapEl('lap-tahun-lbl').textContent = LAP.tahun;
   lapEl('lap-jumlah').textContent = LAP.totalWeeks;
@@ -235,7 +239,9 @@ function lapRenderNama() {
    Butiran guru yang log masuk
    ------------------------------------------------------------ */
 
+var lapRequest = 0;
 function lapLoadGuru(cubaan) {
+  var request = ++lapRequest;
   lapHint('');
   lapResetDelete();
 
@@ -256,7 +262,7 @@ function lapLoadGuru(cubaan) {
       lapEl('lap-dihantar').textContent = '—';
       lapEl('lap-rows').innerHTML =
         '<tr><td colspan="5" class="lap-empty">Loading…</td></tr>';
-      setTimeout(function () { lapLoadGuru(n + 1); }, 150);
+      setTimeout(function () { if (request === lapRequest) lapLoadGuru(n + 1); }, 150);
       return;
     }
     lapEl('lap-dihantar').textContent = '0';
@@ -295,10 +301,12 @@ function lapLoadGuru(cubaan) {
 
   withTimeout(panggil, SLOW_SERVER_MS, SLOW_SERVER_MSG)
     .then(function (data) {
+      if (request !== lapRequest) return;
       if (!data || !data.ok) throw new Error((data && data.error) || 'Respons tidak sah');
       lapRenderGuru(data, !!admin);
     })
     .catch(function (err) {
+      if (request !== lapRequest) return;
       lapEl('lap-dihantar').textContent = '—';
       lapEl('lap-rows').innerHTML =
         '<tr><td colspan="5" class="lap-empty">Gagal loading: ' +
@@ -343,12 +351,12 @@ function lapRenderGuru(data, modAdmin) {
       var tr = document.createElement('tr');
       /* Minggu cuti ditandakan dengan warna, tetapi tetap dikira sebagai
          "telah dihantar" - sama seperti laporan asal. */
-      if (isHoliday(r.minggu)) tr.className = 'cuti';
+      if (isHoliday(r.minggu, LAP.jadual)) tr.className = 'cuti';
 
       var tdMinggu = document.createElement('td');
       tdMinggu.className = 'num';
       tdMinggu.textContent = r.minggu;
-      if (isHoliday(r.minggu)) tdMinggu.title = weekLabel(r.minggu) + ' — cuti';
+      if (isHoliday(r.minggu, LAP.jadual)) tdMinggu.title = weekLabel(r.minggu, LAP.jadual) + ' — cuti';
 
       var tdSubjek = document.createElement('td');
       tdSubjek.textContent = r.subjek || '';
@@ -373,7 +381,7 @@ function lapRenderGuru(data, modAdmin) {
            ada dalam title dan aria-label, jadi maklumat tidak hilang. */
         a.innerHTML = folder ? LAP_FOLDER_SVG : LAP_FILE_SVG;
         a.title = (folder ? 'Buka folder fail RPH ' : 'Buka fail RPH ') +
-                  weekLabel(r.minggu);
+                  weekLabel(r.minggu, LAP.jadual);
         a.setAttribute('aria-label', a.title);
         tdPautan.appendChild(a);
       } else {
@@ -402,7 +410,7 @@ function lapRenderGuru(data, modAdmin) {
       /* v41: sel padam menerima BARIS itu, bukan minggunya - satu minggu kini
          boleh mempunyai beberapa baris (satu bagi setiap mata pelajaran), dan
          setiap satu mesti boleh dipadam sendiri. */
-      tr.appendChild(lapDeleteCell(r, sendiri));
+      tr.appendChild(lapDeleteCell(r, sendiri && LAP.tahun === String(CONFIG.TAHUN)));
       frag.appendChild(tr);
     });
 
@@ -614,7 +622,7 @@ function lapDeleteCell(r, sendiri) {
     var kosong = document.createElement('span');
     kosong.className = 'lap-del-none';
     kosong.textContent = '—';
-    kosong.title = 'Hanya guru sendiri boleh memadam rekodnya.';
+    kosong.title = LAP.tahun === String(CONFIG.TAHUN) ? 'Hanya guru sendiri boleh memadam rekodnya.' : 'Arkib untuk semakan sahaja.';
     td.appendChild(kosong);
     return td;
   }
