@@ -580,7 +580,7 @@ Object.keys(__API).forEach(function (name) {
                do not clear it and do not raise the gate. The app's own error
                card shows the server's message. */
           } else if (msg.indexOf('[TAHUN]') === 0) {
-            __showGate('Untuk pengesahan tahunan, pilih akaun DELIMa anda yang biasa digunakan untuk e-RPH.');
+            __showGate('Untuk mengaktifkan semula rekod penggunaan DELIMa, sila log masuk dengan akaun DELIMa yang biasa anda gunakan untuk e-RPH.');
           } else if (__isDenied(msg)) {
             __accessDenied(kod, msg);
           } else if (/token|log masuk|tamat tempoh/i.test(msg)) { __sessionExpired(msg); }
