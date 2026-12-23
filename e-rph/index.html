@@ -482,9 +482,9 @@ var __erph = {
   backend: "https://script.google.com/macros/s/AKfycbw9caZAp2b-xNSsCP2j5jrDg3g3svCsSdIFagsubOYd7DSAJQgMZ_bpBYzplGPB9kW3/exec",
   redirectUri: "https://erph.ingsiongdev.com/e-rph/",
   /* What the teacher reads: the app's own version. */
-  versi: 'v2.60',
+  versi: 'v2.61',
   /* What tells a STALE cached page apart: a content hash, shown only on hover. */
-  build: '367b73f',
+  build: 'e1ced3b',
 };
 
 /* google.script.run re-implemented with fetch. The real app.js/laporan.js never
@@ -579,6 +579,8 @@ Object.keys(__API).forEach(function (name) {
             /* Refused for THIS ACTION, not as an account. The session is fine:
                do not clear it and do not raise the gate. The app's own error
                card shows the server's message. */
+          } else if (msg.indexOf('[TAHUN]') === 0) {
+            __showGate('Untuk pengesahan tahunan, pilih akaun DELIMa anda yang biasa digunakan untuk e-RPH.');
           } else if (__isDenied(msg)) {
             __accessDenied(kod, msg);
           } else if (/token|log masuk|tamat tempoh/i.test(msg)) { __sessionExpired(msg); }
@@ -741,7 +743,10 @@ function __acceptToken(token) {
   /* Remember WHO signed in, so a later silent hop (and the refusal message) can
      name the account even after the token itself is gone. */
   var c = __decodeJwt(token);
-  if (c && c.email) __lsSet('erph-emel', c.email);
+  if (c && c.email) {
+    if (__lsGet('erph-emel') !== c.email) __lsDel('erph-sesi');
+    __lsSet('erph-emel', c.email);
+  }
   __startApp();
   /* Upgrading to the durable key must NEVER delay or block the sign-in that just
      succeeded: the 1-hour token already works, so this runs in the background
@@ -778,6 +783,7 @@ function __mintSesi(token) {
     }).then(function (r) { return r.json(); }).then(function (res) {
       /* A shape check, not a truthy one: an older deployment answers {ok:true}
          with no key at all, and storing that would break the next load. */
+      if (__lsGet('erph-token') !== token) return;
       if (res && res.sesi && /^sesi_[0-9a-f]{32}$/.test(res.sesi)) {
         __lsSet('erph-sesi', res.sesi);
         if (res.email) __lsSet('erph-emel', res.email);
@@ -846,7 +852,7 @@ function __decodeJwt(t) {
 
 function __authUrl(opt) {
   opt = opt || {};
-  var nonce = __rand(), state = __rand();
+  var nonce = (opt.prompt === 'none' ? '' : 'annual_') + __rand(), state = __rand();
   __ssSet('erph-nonce', nonce);
   __ssSet('erph-state', state);
   var p = {
