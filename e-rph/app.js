@@ -89,7 +89,7 @@ var CONFIG = {
      kecil berturutan, bukan satu permintaan 300 MB. Nombor ini naik bersama
      app.js (had), Code.gs (had server + satu senarai folder bagi setiap
      permintaan) dan halaman yang menggunakannya. */
-  VERSI: 'v2.64'
+  VERSI: 'v2.65'
 };
 
 /* Nilai opsyen "Lain-lain…" dalam #subject. Huruf besar dan bergaris bawah
@@ -759,7 +759,7 @@ function klikMinggu(w) {
    supaya guru nampak dia tidak kehilangan rekod sebelumnya. */
 function renderAlready() {
   var submitted = state.weeks.indexOf(state.targetWeek) !== -1;
-  var ada = submitted && !!state.record;
+  var ada = (submitted || isHoliday(state.targetWeek)) && !!state.record;
 
   el.already.classList.toggle('hidden', !ada);
   /* Borang SENTIASA kelihatan - itulah cara "hantar berkali-kali" berfungsi. */
